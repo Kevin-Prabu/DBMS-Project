@@ -19,6 +19,66 @@ public sealed class MainForm : Form
     private readonly List<Button> _navButtons = new();
     private BaseVaultView? _currentView;
     private bool _custodianPinUnlocked;
+    private int _breachScenarioIndex;
+
+    private static readonly BreachScenario[] BreachScenarios =
+    {
+        new()
+        {
+            Headline = "CRITICAL SECURITY BREACH DETECTED",
+            SubHeader = "ARMORED CONVOY #BRK-904 SIGNAL LOST — GENEVA TO MUMBAI TRANSIT CORRIDOR",
+            Coordinates = "46.2044° N, 6.1432° E (GENEVA TRANSIT CORRIDOR — TRANSPONDER OFFLINE)",
+            ProtocolStatus = "GLOBAL VAULT LOCKDOWN PROTOCOL ACTIVE",
+            EventType = "CRITICAL INCIDENT - ARMORED TRANSIT HIJACK",
+            OldState = "Armored Transit - Nominal GPS",
+            NewState = "SIGNAL LOST - GENEVA CORRIDOR LOCKDOWN",
+            AlertLevel = "CRITICAL - HIJACK ALERT"
+        },
+        new()
+        {
+            Headline = "VAULT PERIMETER SEISMIC ANOMALY",
+            SubHeader = "GENEVA FREEPORT VAULT B-12 — THERMAL & VIBRATION SENSOR TRIPPED",
+            Coordinates = "46.1886° N, 6.1282° E (GENEVA FREEPORT SUB-LEVEL 3)",
+            ProtocolStatus = "EN 1300 VAULT SEAL & AIRLOCK ISOLATION ENGAGED",
+            EventType = "CRITICAL INCIDENT - VAULT PERIMETER BREACH",
+            OldState = "Geneva Vault B-12 - Armed Nominal",
+            NewState = "SEISMIC TRIP - SUB-LEVEL 3 SEALED",
+            AlertLevel = "CRITICAL - PERIMETER ALERT"
+        },
+        new()
+        {
+            Headline = "UNAUTHORIZED AIRLOCK OVERRIDE ATTEMPT",
+            SubHeader = "MUMBAI BKC HIGH-SECURITY HUB — DUAL-CUSTODY BIOMETRIC MISMATCH",
+            Coordinates = "19.0653° N, 72.8644° E (MUMBAI BKC CUSTODY WING)",
+            ProtocolStatus = "BIOMETRIC LOCKOUT & ARMED RESPONSE TEAM SCRAMBLED",
+            EventType = "CRITICAL INCIDENT - BIOMETRIC OVERRIDE",
+            OldState = "Mumbai BKC - Dual-Custody Ready",
+            NewState = "BIOMETRIC MISMATCH - WING LOCKED DOWN",
+            AlertLevel = "CRITICAL - CUSTODY BREACH"
+        },
+        new()
+        {
+            Headline = "DIPLOMATIC POUCH ROUTE DEVIATION",
+            SubHeader = "LONDON MAYFAIR TO NY FIFTH AVE — ESCORT #BG-218 OFF CORRIDOR",
+            Coordinates = "51.5099° N, 0.1456° W (LONDON MAYFAIR DEPARTURE ZONE)",
+            ProtocolStatus = "DIPLOMATIC ESCORT INTERCEPT & SATELLITE LOCK ACTIVE",
+            EventType = "CRITICAL INCIDENT - ESCORT ROUTE DEVIATION",
+            OldState = "Diplomatic Escort - Cleared Route",
+            NewState = "ROUTE DEVIATION - INTERCEPT DISPATCHED",
+            AlertLevel = "CRITICAL - TRANSIT ALERT"
+        },
+        new()
+        {
+            Headline = "FORENSIC WEIGHT TAMPER ALARM",
+            SubHeader = "NY FIFTH AVE FLAGSHIP VAULT — XRF ASSAY & SCALE DISCREPANCY",
+            Coordinates = "40.7614° N, 73.9776° W (NY FIFTH AVE ASSAY LAB)",
+            ProtocolStatus = "FORENSIC CONTAINMENT & AUDIT FREEZE INITIATED",
+            EventType = "CRITICAL INCIDENT - ASSAY TAMPER DETECTED",
+            OldState = "NY Fifth Ave - Sealed Assay Tray",
+            NewState = "WEIGHT ANOMALY - LAB CONTAINMENT ACTIVE",
+            AlertLevel = "CRITICAL - WEIGHT TAMPER"
+        }
+    };
 
     public MainForm(DatabaseService db)
     {
@@ -265,30 +325,30 @@ public sealed class MainForm : Form
 
     private void TriggerBreachSimulation()
     {
+        BreachScenario scenario = BreachScenarios[_breachScenarioIndex % BreachScenarios.Length];
+        _breachScenarioIndex++;
+
         int jewelleryId = 1;
         string pieceName = "Armored Transit High-Jewelry Parcel";
 
         try
         {
-            DataTable dt = _db.QueryTable(
-                "SELECT Jewellery_ID, Jewellery_Name FROM Store_Inventory " +
-                "WHERE Availability_Status IN ('Armored Transit', 'In Geneva Vault') " +
-                "ORDER BY CASE WHEN Availability_Status = 'Armored Transit' THEN 0 ELSE 1 END, Jewellery_ID LIMIT 1");
-
+            DataTable dt = _db.QueryTable("SELECT Jewellery_ID, Jewellery_Name FROM Store_Inventory ORDER BY Jewellery_ID");
             if (dt.Rows.Count > 0)
             {
-                jewelleryId = Convert.ToInt32(dt.Rows[0]["Jewellery_ID"]);
-                pieceName = dt.Rows[0]["Jewellery_Name"]?.ToString() ?? pieceName;
+                DataRow row = dt.Rows[(_breachScenarioIndex - 1) % dt.Rows.Count];
+                jewelleryId = Convert.ToInt32(row["Jewellery_ID"]);
+                pieceName = row["Jewellery_Name"]?.ToString() ?? pieceName;
             }
 
             _db.ExecuteNonQuery(
                 "INSERT INTO Vault_Security_Audit (Jewellery_ID, Event_Type, Old_State, New_State, Alert_Level) " +
                 "VALUES (@jid, @evt, @old, @new, @lvl)",
                 new MySqlParameter("@jid", jewelleryId),
-                new MySqlParameter("@evt", "CRITICAL INCIDENT - ARMORED TRANSIT HIJACK / PERIMETER BREACH"),
-                new MySqlParameter("@old", "Armored Transit - Nominal GPS"),
-                new MySqlParameter("@new", "SIGNAL LOST - EMERGENCY VAULT LOCKDOWN INITIATED"),
-                new MySqlParameter("@lvl", "CRITICAL - HIJACK ALERT"));
+                new MySqlParameter("@evt", scenario.EventType),
+                new MySqlParameter("@old", scenario.OldState),
+                new MySqlParameter("@new", scenario.NewState),
+                new MySqlParameter("@lvl", scenario.AlertLevel));
 
             PollThreatMonitor();
             _currentView?.RefreshData();
@@ -299,7 +359,7 @@ public sealed class MainForm : Form
         }
 
         BreachAlertOverlay? overlay = null;
-        overlay = new BreachAlertOverlay(pieceName, jewelleryId, () =>
+        overlay = new BreachAlertOverlay(pieceName, jewelleryId, scenario, () =>
         {
             if (overlay != null)
             {

@@ -4,6 +4,18 @@ using System.Windows.Forms;
 
 namespace CollectorsVaultApp.UI;
 
+public sealed class BreachScenario
+{
+    public string Headline { get; init; } = string.Empty;
+    public string SubHeader { get; init; } = string.Empty;
+    public string Coordinates { get; init; } = string.Empty;
+    public string ProtocolStatus { get; init; } = string.Empty;
+    public string EventType { get; init; } = string.Empty;
+    public string OldState { get; init; } = string.Empty;
+    public string NewState { get; init; } = string.Empty;
+    public string AlertLevel { get; init; } = string.Empty;
+}
+
 public sealed class BreachAlertOverlay : Panel
 {
     private readonly System.Windows.Forms.Timer _flashTimer;
@@ -12,7 +24,7 @@ public sealed class BreachAlertOverlay : Panel
     private bool _isBrightPhase;
     private int _beepCount;
 
-    public BreachAlertOverlay(string pieceName, int jewelleryId, Action onDismiss)
+    public BreachAlertOverlay(string pieceName, int jewelleryId, BreachScenario scenario, Action onDismiss)
     {
         _onDismiss = onDismiss;
         Dock = DockStyle.Fill;
@@ -20,7 +32,7 @@ public sealed class BreachAlertOverlay : Panel
 
         _card = new Panel
         {
-            Size = new Size(680, 360),
+            Size = new Size(700, 370),
             BackColor = Theme.BgRoot,
             Padding = new Padding(28)
         };
@@ -33,36 +45,36 @@ public sealed class BreachAlertOverlay : Panel
 
         var header = new Label
         {
-            Text = "CRITICAL SECURITY BREACH DETECTED",
+            Text = scenario.Headline,
             ForeColor = Theme.CrimsonAlert,
-            Font = new Font("Segoe UI", 18f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 17f, FontStyle.Bold),
             AutoSize = false,
-            Size = new Size(624, 40),
+            Size = new Size(644, 40),
             Location = new Point(28, 24),
             TextAlign = ContentAlignment.MiddleCenter
         };
 
         var subHeader = new Label
         {
-            Text = "ARMORED CONVOY #BRK-904 SIGNAL LOST — GENEVA TO MUMBAI TRANSIT CORRIDOR",
+            Text = scenario.SubHeader,
             ForeColor = Theme.GoldLight,
-            Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
+            Font = new Font("Segoe UI", 10f, FontStyle.Bold),
             AutoSize = false,
-            Size = new Size(624, 28),
-            Location = new Point(28, 72),
+            Size = new Size(644, 30),
+            Location = new Point(28, 70),
             TextAlign = ContentAlignment.MiddleCenter
         };
 
         var details = new Label
         {
             Text = $"AFFECTED ASSET: #{jewelleryId} — {pieceName}\n" +
-                   "LAST KNOWN GPS: 46.2044° N, 6.1432° E (TRANSPONDER OFFLINE)\n" +
+                   $"LOCATION / GPS: {scenario.Coordinates}\n" +
                    $"TIMESTAMP (UTC): {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC\n\n" +
-                   "GLOBAL VAULT LOCKDOWN PROTOCOL ACTIVE",
+                   scenario.ProtocolStatus,
             ForeColor = Theme.TextPrimary,
             Font = new Font("Segoe UI", 10f, FontStyle.Regular),
             AutoSize = false,
-            Size = new Size(624, 130),
+            Size = new Size(644, 134),
             Location = new Point(28, 114),
             TextAlign = ContentAlignment.MiddleCenter
         };
@@ -71,7 +83,7 @@ public sealed class BreachAlertOverlay : Panel
         {
             Text = "AUTHORIZE LOCKDOWN & DISMISS ALERT",
             Size = new Size(340, 44),
-            Location = new Point(170, 274),
+            Location = new Point(180, 282),
             FlatStyle = FlatStyle.Flat,
             BackColor = Theme.GoldAccent,
             ForeColor = Theme.BgRoot,
@@ -132,4 +144,3 @@ public sealed class BreachAlertOverlay : Panel
         base.Dispose(disposing);
     }
 }
-
